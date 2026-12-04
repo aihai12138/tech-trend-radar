@@ -1,0 +1,32 @@
+services:
+  # 看板：docker compose up dashboard
+  dashboard:
+    build: .
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      - ./experiments/results:/app/experiments/results
+    command: streamlit run web/app.py --server.address=0.0.0.0 --server.port=8501
+
+  # 当前快照采集：docker compose run --rm collector
+  collector:
+    build: .
+    volumes:
+      - ./data:/app/data
+    command: python run_collector.py
+
+  # 历史回填（回测用）：docker compose run --rm history
+  history:
+    build: .
+    volumes:
+      - ./data:/app/data
+    command: python run_collector.py --history
+
+  # 回测实验：docker compose run --rm backtest
+  backtest:
+    build: .
+    volumes:
+      - ./data:/app/data
+      - ./experiments/results:/app/experiments/results
+    command: python experiments/backtest.py

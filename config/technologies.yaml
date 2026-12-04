@@ -1,0 +1,74 @@
+# 追踪的技术清单
+# 每项技术定义：名称、类别、在各平台的标识符
+# 标识符映射本身就是研究的一部分——比如 npm 上叫 "vue"，GitHub 上是 "vuejs/core"
+
+technologies:
+  - name: Vue
+    category: framework
+    github: vuejs/core
+    stackoverflow: vue.js
+    npm: vue
+    hn_query: Vue
+
+  - name: React
+    category: framework
+    github: facebook/react
+    stackoverflow: reactjs
+    npm: react
+    hn_query: React
+
+  - name: Svelte
+    category: framework
+    github: sveltejs/svelte
+    stackoverflow: svelte
+    npm: svelte
+    hn_query: Svelte
+
+  - name: Rust
+    category: language
+    github: rust-lang/rust
+    stackoverflow: rust
+    npm: null            # 语言没有 npm 包，用 crates.io 替代（后续）
+    hn_query: Rust
+
+  - name: Go
+    category: language
+    github: golang/go
+    stackoverflow: go
+    npm: null
+    hn_query: Golang
+
+  - name: Kubernetes
+    category: infrastructure
+    github: kubernetes/kubernetes
+    stackoverflow: kubernetes
+    npm: null
+    hn_query: Kubernetes
+
+  - name: Docker
+    category: infrastructure
+    github: moby/moby
+    stackoverflow: docker
+    npm: null
+    hn_query: Docker
+
+  - name: LangChain
+    category: ai
+    github: langchain-ai/langchain
+    stackoverflow: langchain
+    npm: langchain
+    hn_query: LangChain
+
+  - name: PyTorch
+    category: ai
+    github: pytorch/pytorch
+    stackoverflow: pytorch
+    npm: null
+    hn_query: PyTorch
+
+  - name: FastAPI
+    category: framework
+    github: fastapi/fastapi
+    stackoverflow: fastapi
+    npm: null
+    hn_query: FastAPI

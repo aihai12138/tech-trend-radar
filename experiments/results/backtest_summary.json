@@ -1,0 +1,52 @@
+{
+  "total_observations": 80,
+  "evaluable_observations": 22,
+  "fusion_accuracy": 0.5,
+  "baseline_accuracy": 0.364,
+  "improvement": 0.136,
+  "proxy_observations": 8,
+  "by_stage": {
+    "breakout": {
+      "n": 4,
+      "hits": 2,
+      "accuracy": 0.5
+    },
+    "mature": {
+      "n": 18,
+      "hits": 9,
+      "accuracy": 0.5
+    }
+  },
+  "by_tech": {
+    "Docker": {
+      "n": 1,
+      "fusion_accuracy": 1.0,
+      "baseline_accuracy": 0.0
+    },
+    "LangChain": {
+      "n": 6,
+      "fusion_accuracy": 0.333,
+      "baseline_accuracy": 0.5
+    },
+    "Rust": {
+      "n": 6,
+      "fusion_accuracy": 0.5,
+      "baseline_accuracy": 0.0
+    },
+    "Svelte": {
+      "n": 2,
+      "fusion_accuracy": 0.0,
+      "baseline_accuracy": 0.0
+    },
+    "Vue": {
+      "n": 7,
+      "fusion_accuracy": 0.714,
+      "baseline_accuracy": 0.714
+    }
+  },
+  "sample_warning": "样本量过小，结果仅用于演示验证方法，不构成统计结论",
+  "v1_initial_expectation": {
+    "fusion_accuracy": 0.273,
+    "baseline_accuracy": 0.273
+  }
+}

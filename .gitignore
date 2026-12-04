@@ -1,0 +1,20 @@
+# 环境变量（含密钥，绝不提交）
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# 采集数据（数据库持续积累，不入库；随仓库附带一份静态数据集供复现）
+data/*.db
+data/*.json
+data/*.csv
+!data/dataset_history.csv
+
+# 本地运行产物
+*.log
+.pytest_cache/
+.DS_Store
