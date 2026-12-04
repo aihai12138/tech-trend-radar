@@ -10,7 +10,7 @@ from typing import Any, Dict, List
 import sys
 sys.path.insert(0, str(__file__).rsplit("/", 2)[0])
 from config.settings import HISTORY_MONTHS
-from collector.base import BaseCollector, CollectResult
+from collector.base import BaseCollector, CollectResult, month_windows
 
 logger = logging.getLogger(__name__)
 
@@ -62,13 +62,10 @@ class NpmCollector(BaseCollector):
             return []
 
         series = []
-        now = datetime.now(timezone.utc)
-
-        for i in range(months, 0, -1):
-            end = now - timedelta(days=30 * (i - 1))
-            start = end - timedelta(days=30)
+        for start, end, period in month_windows(months):
             start_s = start.strftime("%Y-%m-%d")
-            end_s = end.strftime("%Y-%m-%d")
+            # npm 区间是闭区间，取到月末最后一天
+            end_s = (end - timedelta(days=1)).strftime("%Y-%m-%d")
 
             try:
                 resp = self.get(f"{API}/range/{start_s}:{end_s}/{package}")
@@ -81,7 +78,7 @@ class NpmCollector(BaseCollector):
                     "tech": tech["name"],
                     "source": self.source_name,
                     "metric": "downloads",
-                    "period": start.strftime("%Y-%m"),
+                    "period": period,
                     "value": total,
                     "collected_at": datetime.now(timezone.utc).isoformat(),
                 })

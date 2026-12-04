@@ -17,7 +17,7 @@ STACKOVERFLOW_KEY = os.getenv("STACKOVERFLOW_KEY", "").strip()
 
 # 采集行为
 COLLECT_INTERVAL = float(os.getenv("COLLECT_INTERVAL", "1.0"))
-HISTORY_MONTHS = int(os.getenv("HISTORY_MONTHS", "24"))
+HISTORY_MONTHS = int(os.getenv("HISTORY_MONTHS", "60"))
 
 # 请求超时与重试
 REQUEST_TIMEOUT = 20          # 单次请求超时（秒）

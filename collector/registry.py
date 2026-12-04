@@ -28,9 +28,11 @@ BUILTIN_COLLECTORS: List[Type[BaseCollector]] = [
 class CollectorRegistry:
     """采集器注册与调度中心。"""
 
-    def __init__(self, interval: float = 1.0):
+    def __init__(self, interval: float = 1.0, sources=None):
         self._collectors: Dict[str, BaseCollector] = {}
         for cls in BUILTIN_COLLECTORS:
+            if sources and cls.source_name not in sources:
+                continue
             self.register(cls(interval=interval))
 
     def register(self, collector: BaseCollector):

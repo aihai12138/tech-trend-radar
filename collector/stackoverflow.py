@@ -12,7 +12,7 @@ from typing import Any, Dict, List
 import sys
 sys.path.insert(0, str(__file__).rsplit("/", 2)[0])
 from config.settings import STACKOVERFLOW_KEY, HISTORY_MONTHS
-from collector.base import BaseCollector, CollectResult
+from collector.base import BaseCollector, CollectResult, month_windows
 
 logger = logging.getLogger(__name__)
 
@@ -93,20 +93,16 @@ class StackOverflowCollector(BaseCollector):
             return []
 
         series = []
-        now = datetime.now(timezone.utc)
-
-        for i in range(months, 0, -1):
-            # 逐月构造时间窗口
-            end = now - timedelta(days=30 * (i - 1))
-            start = end - timedelta(days=30)
-
+        # 自然月窗口（30天滚动会在长区间漂移，导致 period 跨月错位）
+        for start, end, period in month_windows(months):
             try:
                 resp = self.get(
                     f"{API}/questions",
                     params=self._params(
                         tagged=tag,
                         fromdate=int(start.timestamp()),
-                        todate=int(end.timestamp()),
+                        # SO 的 todate 是闭区间，减 1 秒避免跨月重复
+                        todate=int(end.timestamp()) - 1,
                         pagesize=100,
                         filter="total",
                     ),
@@ -114,21 +110,35 @@ class StackOverflowCollector(BaseCollector):
                 data = resp.json()
                 if "error_id" in data:
                     logger.warning(
-                        f"[stackoverflow] 历史 {tag} 第{i}月失败: "
+                        f"[stackoverflow] 历史 {tag} {period} 失败: "
                         f"{data.get('error_message')}"
                     )
+                    # 配额耗尽：停止后续月份，避免无效重试
+                    if data.get("error_id") in (403, 429):
+                        logger.error(
+                            "[stackoverflow] API 配额耗尽，停止历史回填"
+                        )
+                        break
                     continue
+
+                # 配额预警：剩余不足 10% 时提示（配额每天 300 次重置）
+                remaining = data.get("quota_remaining")
+                if remaining is not None and remaining <= 30:
+                    logger.warning(
+                        f"[stackoverflow] 配额仅剩 {remaining} 次，"
+                        f"已采 {len(series)} 个月"
+                    )
 
                 series.append({
                     "tech": tech["name"],
                     "source": self.source_name,
                     "metric": "questions",
-                    "period": start.strftime("%Y-%m"),
+                    "period": period,
                     "value": data.get("total", 0),
                     "collected_at": datetime.now(timezone.utc).isoformat(),
                 })
             except Exception as e:
-                logger.warning(f"[stackoverflow] 历史 {tag} 第{i}月异常: {e}")
+                logger.warning(f"[stackoverflow] 历史 {tag} {period} 异常: {e}")
 
         logger.info(f"[stackoverflow] {tech['name']} 回填 {len(series)} 个月")
         return series

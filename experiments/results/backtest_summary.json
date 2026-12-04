@@ -1,52 +1,95 @@
 {
-  "total_observations": 80,
-  "evaluable_observations": 22,
-  "fusion_accuracy": 0.5,
-  "baseline_accuracy": 0.364,
-  "improvement": 0.136,
-  "proxy_observations": 8,
+  "total_observations": 520,
+  "evaluable_observations": 121,
+  "fusion_accuracy": 0.636,
+  "baseline_accuracy": 0.471,
+  "improvement": 0.165,
+  "proxy_observations": 29,
+  "in_sample": {
+    "n": 51,
+    "fusion_accuracy": 0.451,
+    "baseline_accuracy": 0.412,
+    "improvement": 0.039
+  },
+  "out_of_sample": {
+    "n": 70,
+    "fusion_accuracy": 0.771,
+    "baseline_accuracy": 0.514,
+    "improvement": 0.257
+  },
+  "calibration_cutoff": "2024-12",
   "by_stage": {
     "breakout": {
-      "n": 4,
-      "hits": 2,
-      "accuracy": 0.5
-    },
-    "mature": {
       "n": 18,
       "hits": 9,
       "accuracy": 0.5
+    },
+    "declining": {
+      "n": 5,
+      "hits": 1,
+      "accuracy": 0.2
+    },
+    "mature": {
+      "n": 98,
+      "hits": 67,
+      "accuracy": 0.684
     }
   },
   "by_tech": {
     "Docker": {
+      "n": 6,
+      "fusion_accuracy": 0.667,
+      "baseline_accuracy": 0.0
+    },
+    "FastAPI": {
+      "n": 5,
+      "fusion_accuracy": 0.8,
+      "baseline_accuracy": 0.0
+    },
+    "Go": {
+      "n": 3,
+      "fusion_accuracy": 1.0,
+      "baseline_accuracy": 0.0
+    },
+    "Kubernetes": {
       "n": 1,
       "fusion_accuracy": 1.0,
       "baseline_accuracy": 0.0
     },
     "LangChain": {
+      "n": 21,
+      "fusion_accuracy": 0.524,
+      "baseline_accuracy": 0.524
+    },
+    "PyTorch": {
       "n": 6,
-      "fusion_accuracy": 0.333,
-      "baseline_accuracy": 0.5
+      "fusion_accuracy": 1.0,
+      "baseline_accuracy": 0.0
+    },
+    "React": {
+      "n": 34,
+      "fusion_accuracy": 0.794,
+      "baseline_accuracy": 0.824
     },
     "Rust": {
-      "n": 6,
-      "fusion_accuracy": 0.5,
+      "n": 8,
+      "fusion_accuracy": 0.75,
       "baseline_accuracy": 0.0
     },
     "Svelte": {
-      "n": 2,
-      "fusion_accuracy": 0.0,
-      "baseline_accuracy": 0.0
+      "n": 17,
+      "fusion_accuracy": 0.353,
+      "baseline_accuracy": 0.412
     },
     "Vue": {
-      "n": 7,
-      "fusion_accuracy": 0.714,
-      "baseline_accuracy": 0.714
+      "n": 20,
+      "fusion_accuracy": 0.45,
+      "baseline_accuracy": 0.55
     }
   },
-  "sample_warning": "样本量过小，结果仅用于演示验证方法，不构成统计结论",
+  "sample_warning": "样本量已扩大，但 V2 阈值仍在样本内校准；样本外分层结果见 out_of_sample 字段",
   "v1_initial_expectation": {
-    "fusion_accuracy": 0.273,
-    "baseline_accuracy": 0.273
+    "fusion_accuracy": 0.479,
+    "baseline_accuracy": 0.421
   }
 }

@@ -8,7 +8,7 @@ import logging
 import requests
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 import sys
@@ -16,6 +16,40 @@ sys.path.insert(0, str(__file__).rsplit("/", 2)[0])
 from config.settings import REQUEST_TIMEOUT, MAX_RETRIES, RETRY_BACKOFF
 
 logger = logging.getLogger(__name__)
+
+
+def month_windows(months: int, now=None) -> list:
+    """生成最近 months 个完整自然月的窗口，从旧到新。
+
+    返回 [(start, end, period_str), ...]，start 为月初 00:00 UTC，
+    end 为次月月初 00:00 UTC（左闭右开），period_str 形如 "2024-03"。
+
+    为什么不用 30 天滚动：30 天 ≠ 自然月，60 个月会累积漂移近一个月，
+    period 会跨月错位。回测依赖 period 严格对应自然月，必须用自然月边界。
+    """
+    if now is None:
+        now = datetime.now(timezone.utc)
+
+    # 往前退 months 个月，得到起始年月
+    year, month = now.year, now.month
+    for _ in range(months):
+        month -= 1
+        if month == 0:
+            year, month = year - 1, 12
+
+    # 按自然月顺序生成（从 months 个月前到当前月）
+    windows = []
+    y, m = year, month
+    for _ in range(months):
+        start = datetime(y, m, 1, tzinfo=timezone.utc)
+        if m == 12:
+            end = datetime(y + 1, 1, 1, tzinfo=timezone.utc)
+            y, m = y + 1, 1
+        else:
+            end = datetime(y, m + 1, 1, tzinfo=timezone.utc)
+            m += 1
+        windows.append((start, end, start.strftime("%Y-%m")))
+    return windows
 
 
 @dataclass

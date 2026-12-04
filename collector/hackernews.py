@@ -10,7 +10,7 @@ from typing import Any, Dict, List
 import sys
 sys.path.insert(0, str(__file__).rsplit("/", 2)[0])
 from config.settings import HISTORY_MONTHS
-from collector.base import BaseCollector, CollectResult
+from collector.base import BaseCollector, CollectResult, month_windows
 
 logger = logging.getLogger(__name__)
 
@@ -68,12 +68,7 @@ class HackerNewsCollector(BaseCollector):
             return []
 
         series = []
-        now = datetime.now(timezone.utc)
-
-        for i in range(months, 0, -1):
-            end = now - timedelta(days=30 * (i - 1))
-            start = end - timedelta(days=30)
-
+        for start, end, period in month_windows(months):
             try:
                 resp = self.get(
                     f"{API}/search",
@@ -92,7 +87,7 @@ class HackerNewsCollector(BaseCollector):
                     "tech": tech["name"],
                     "source": self.source_name,
                     "metric": "stories",
-                    "period": start.strftime("%Y-%m"),
+                    "period": period,
                     "value": data.get("nbHits", 0),
                     "collected_at": datetime.now(timezone.utc).isoformat(),
                 })

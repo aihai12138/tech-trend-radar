@@ -12,9 +12,10 @@
   两者在同一批样本上比命中率。
 
 诚实说明：
-  - 24 个月数据、每项技术约 15 个观测点，样本量小，结论是方向性的，不是统计显著的
+  - V2 阈值在 2024-12 起的数据上校准，之前回填的数据作为准样本外检验
   - 无 npm 包的技术用 HN 讨论数当采用度代理，结果会标注 PROXY
-  - 命中率不等于投资回报，这里只检验"阶段判定是否符合后续走势"
+  - 命中率只检验"阶段判定是否符合后续走势"，不是投资回报
+  - 样本外表现可能优于样本内——这提示早期的高提升数字可能有样本内噪声
 """
 import csv
 import json
@@ -37,6 +38,11 @@ RESULTS_DIR = Path(__file__).resolve().parent / "results"
 
 MIN_HISTORY = 6        # 至少 6 个月数据才做判定（否则特征无意义）
 HORIZON = 3            # 看未来 3 个月的真实变化
+
+# V2 阈值是在 24 个月数据（2024-12 起）上校准的。
+# 2024-12 之前的数据是后来回填的新样本，可当作准样本外检验：
+# 规则没见过那段数据，在那段上的表现更能反映真实泛化能力。
+CALIBRATION_CUTOFF = "2024-12"
 
 # 各阶段对"未来 3 个月"的期望。early/emerging 是过渡态，不设强期望、不计分。
 #
@@ -168,6 +174,26 @@ def summarize(rows: List[BacktestRow],
                     sum(1 for x in subset if x[2]) / len(subset), 3),
             }
 
+    # 准样本外分层：V2 阈值在 CALIBRATION_CUTOFF 之后的数据上校准，
+    # 之前的数据是回填的新样本，规则"没见过"，用来检验泛化。
+    def _subset_summary(subset):
+        ev = [x for x in subset if x[1] is not None]
+        if not ev:
+            return None
+        f = sum(1 for x in ev if x[1]) / len(ev)
+        b = sum(1 for x in ev if x[2]) / len(ev)
+        return {
+            "n": len(ev),
+            "fusion_accuracy": round(f, 3),
+            "baseline_accuracy": round(b, 3),
+            "improvement": round(f - b, 3),
+        }
+
+    in_sample = _subset_summary(
+        [x for x in scored if x[0].cutoff >= CALIBRATION_CUTOFF])
+    out_sample = _subset_summary(
+        [x for x in scored if x[0].cutoff < CALIBRATION_CUTOFF])
+
     n = len(evaluable)
     return {
         "total_observations": len(rows),
@@ -176,11 +202,15 @@ def summarize(rows: List[BacktestRow],
         "baseline_accuracy": round(baseline_hits / n, 3) if n else None,
         "improvement": round((fusion_hits - baseline_hits) / n, 3) if n else None,
         "proxy_observations": sum(1 for x in evaluable if x[0].proxy),
+        "in_sample": in_sample,
+        "out_of_sample": out_sample,
+        "calibration_cutoff": CALIBRATION_CUTOFF,
         "by_stage": by_stage,
         "by_tech": by_tech,
         "sample_warning": (
             "样本量过小，结果仅用于演示验证方法，不构成统计结论"
-            if n < 30 else "样本量可接受，但仍需注意时间区间集中"
+            if n < 30
+            else "样本量已扩大，但 V2 阈值仍在样本内校准；样本外分层结果见 out_of_sample 字段"
         ),
     }
 
@@ -234,6 +264,13 @@ def main():
           f"vs 单信号 {summary['baseline_accuracy']:.1%}")
     print(f"提升: {summary['improvement']:+.1%}" if summary["improvement"] is not None else "提升: N/A")
     print(f"代理指标样本: {summary['proxy_observations']}")
+    for label, key in (("样本内(阈值校准时可见)", "in_sample"),
+                       ("样本外(新回填数据)", "out_of_sample")):
+        s = summary.get(key)
+        if s:
+            print(f"  {label}: 融合 {s['fusion_accuracy']:.1%} vs "
+                  f"单信号 {s['baseline_accuracy']:.1%} "
+                  f"({s['improvement']:+.1%}), n={s['n']}")
     print(f"提示: {summary['sample_warning']}")
     print("-" * 60)
     for stage, s in summary["by_stage"].items():

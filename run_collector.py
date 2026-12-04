@@ -41,7 +41,19 @@ def main():
         "--history", action="store_true", help="回填历史数据（回测用）"
     )
     parser.add_argument("--only", type=str, help="只采集指定技术名（调试用）")
+    parser.add_argument(
+        "--sources", type=str,
+        help="只采集指定数据源，逗号分隔（如 npm,hackernews）"
+    )
+    parser.add_argument(
+        "--max-months", type=int,
+        help="限制历史回填月数（配额受限时用），覆盖配置默认值"
+    )
     args = parser.parse_args()
+
+    history_months = args.max_months or HISTORY_MONTHS
+
+    sources = [s.strip() for s in args.sources.split(",")] if args.sources else None
 
     techs = load_technologies()
     if args.only:
@@ -52,7 +64,9 @@ def main():
 
     logger.info(f"开始采集 {len(techs)} 项技术")
 
-    registry = CollectorRegistry(interval=COLLECT_INTERVAL)
+    registry = CollectorRegistry(interval=COLLECT_INTERVAL, sources=sources)
+    if sources:
+        logger.info(f"限定数据源: {', '.join(registry._collectors.keys())}")
     db = Database()
 
     success_count = 0
@@ -63,7 +77,7 @@ def main():
 
         if args.history:
             # 历史回填
-            series = registry.collect_history_all(tech, HISTORY_MONTHS)
+            series = registry.collect_history_all(tech, history_months)
             db.save_history(series)
             logger.info(f"{tech['name']}: 回填 {len(series)} 条历史记录")
         else:
