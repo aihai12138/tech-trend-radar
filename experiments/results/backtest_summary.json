@@ -1,21 +1,28 @@
 {
   "total_observations": 520,
-  "evaluable_observations": 121,
-  "fusion_accuracy": 0.636,
-  "baseline_accuracy": 0.471,
-  "improvement": 0.165,
+  "fusion_evaluable": 116,
+  "baseline_evaluable": 202,
+  "paired_observations": 87,
+  "evaluable_observations": 87,
+  "fusion_accuracy": 0.598,
+  "baseline_accuracy": 0.644,
+  "improvement": -0.046,
+  "fusion_accuracy_all": 0.655,
+  "baseline_accuracy_paired": 0.644,
   "proxy_observations": 29,
+  "proxy_fusion_accuracy": 0.828,
+  "proxy_caveat": "proxy 样本用 HN 讨论数既做判定输入又做验证标签，属循环论证，不计入主结论",
   "in_sample": {
-    "n": 51,
-    "fusion_accuracy": 0.451,
-    "baseline_accuracy": 0.412,
-    "improvement": 0.039
+    "n": 40,
+    "fusion_accuracy": 0.425,
+    "baseline_accuracy": 0.525,
+    "improvement": -0.1
   },
   "out_of_sample": {
-    "n": 70,
-    "fusion_accuracy": 0.771,
-    "baseline_accuracy": 0.514,
-    "improvement": 0.257
+    "n": 47,
+    "fusion_accuracy": 0.745,
+    "baseline_accuracy": 0.745,
+    "improvement": 0.0
   },
   "calibration_cutoff": "2024-12",
   "by_stage": {
@@ -24,72 +31,37 @@
       "hits": 9,
       "accuracy": 0.5
     },
-    "declining": {
-      "n": 5,
-      "hits": 1,
-      "accuracy": 0.2
-    },
     "mature": {
-      "n": 98,
-      "hits": 67,
-      "accuracy": 0.684
+      "n": 69,
+      "hits": 43,
+      "accuracy": 0.623
     }
   },
   "by_tech": {
-    "Docker": {
-      "n": 6,
-      "fusion_accuracy": 0.667,
-      "baseline_accuracy": 0.0
-    },
-    "FastAPI": {
-      "n": 5,
-      "fusion_accuracy": 0.8,
-      "baseline_accuracy": 0.0
-    },
-    "Go": {
-      "n": 3,
-      "fusion_accuracy": 1.0,
-      "baseline_accuracy": 0.0
-    },
-    "Kubernetes": {
-      "n": 1,
-      "fusion_accuracy": 1.0,
-      "baseline_accuracy": 0.0
-    },
     "LangChain": {
       "n": 21,
       "fusion_accuracy": 0.524,
       "baseline_accuracy": 0.524
-    },
-    "PyTorch": {
-      "n": 6,
-      "fusion_accuracy": 1.0,
-      "baseline_accuracy": 0.0
     },
     "React": {
       "n": 34,
       "fusion_accuracy": 0.794,
       "baseline_accuracy": 0.824
     },
-    "Rust": {
-      "n": 8,
-      "fusion_accuracy": 0.75,
-      "baseline_accuracy": 0.0
-    },
     "Svelte": {
-      "n": 17,
-      "fusion_accuracy": 0.353,
-      "baseline_accuracy": 0.412
+      "n": 14,
+      "fusion_accuracy": 0.429,
+      "baseline_accuracy": 0.5
     },
     "Vue": {
-      "n": 20,
-      "fusion_accuracy": 0.45,
-      "baseline_accuracy": 0.55
+      "n": 18,
+      "fusion_accuracy": 0.444,
+      "baseline_accuracy": 0.556
     }
   },
-  "sample_warning": "样本量已扩大，但 V2 阈值仍在样本内校准；样本外分层结果见 out_of_sample 字段",
+  "sample_warning": "主样本只含双方可判定的非 proxy 观测点；阈值仍在样本内校准，样本外分层见 out_of_sample",
   "v1_initial_expectation": {
-    "fusion_accuracy": 0.479,
-    "baseline_accuracy": 0.421
+    "fusion_accuracy": 0.494,
+    "baseline_accuracy": 0.586
   }
 }

@@ -34,6 +34,7 @@ ROLE_WEIGHTS = {
 TH = {
     "growth_deadzone": 0.01,   # 增长率绝对值小于此值视为"持平"
     "decline_momentum": -0.05, # 月均增长低于此值算衰退动能
+    "decline_long_trend": 0.0,  # V3：近 12 月采用度必须也在跌，才确认衰退
     "breakout_momentum": 0.08, # 爆发期动能门槛
     "breakout_adoption": 0.05, # 爆发必须采用度自己也涨（防止纯炒作）
     "emerging_scale": -0.40,   # 规模低于自身历史均值很多 = 萌芽
@@ -82,6 +83,19 @@ def _sign_growth(g: Optional[float]) -> int:
     if g < -TH["growth_deadzone"]:
         return -1
     return 0
+
+
+def _long_decline(role_data: Dict, th: Dict) -> bool:
+    """衰退需要长期趋势确认，避免把短期回调误判为技术凉了。
+
+    采用度有 12 个月数据时看它的长期变化；数据不够时退回社区热度。
+    两者都没有则不确认衰退（宁可漏判，不可误判）。
+    """
+    for role in ("adoption", "attention"):
+        sf = role_data.get(role)
+        if sf and sf.long_trend is not None:
+            return sf.long_trend <= th["decline_long_trend"]
+    return False
 
 
 def judge(features: TechFeatures) -> StageVerdict:
@@ -133,8 +147,10 @@ def judge(features: TechFeatures) -> StageVerdict:
         if g is None:
             evidence.append(f"{role_zh[r]}：数据点不足，无法算增长率")
         else:
+            long_part = (f"，近12月 {sf.long_trend:+.0%}"
+                         if sf.long_trend is not None else "")
             evidence.append(
-                f"{role_zh[r]}：近3月月均增长 {g:+.1%}"
+                f"{role_zh[r]}：近3月月均增长 {g:+.1%}{long_part}"
                 f"（当前值 {sf.level:,.0f}，历史位置 {sf.level_z:+.1f}σ）"
             )
 
@@ -149,12 +165,15 @@ def judge(features: TechFeatures) -> StageVerdict:
         evidence.append("无任何可用信号，给默认判定")
     elif (momentum <= TH["decline_momentum"]
           and consensus >= 0.5
-          and (g_of("adoption") or 0.0) <= TH["decline_momentum"]):
-        # 修正：SO 提问下降常常只是文档完善/提问迁移，不能单独判衰退。
-        # 必须采用度自己也跌，才算真衰退。这是回测暴露出来的错误假设。
+          and (g_of("adoption") or 0.0) <= TH["decline_momentum"]
+          and _long_decline(role_data, TH)):
+        # V3 修正：V2 只要求"采用度近 3 月下跌"，回测发现 5 个衰退判定里
+        # 4 个的近 12 月采用度其实在涨（+18% ~ +148%），是高速增长中的回调。
+        # 现在额外要求长期趋势也在下行，才算真衰退。
         stage = "declining"
         evidence.append(
-            f"全部信号下行且采用度同步下跌（动能 {momentum:+.1%}），判定衰退"
+            f"信号下行且采用度短期与长期同步下跌"
+            f"（动能 {momentum:+.1%}），判定衰退"
         )
     elif (momentum >= TH["breakout_momentum"]
           and (g_of("adoption") or 0.0) >= TH["breakout_adoption"]

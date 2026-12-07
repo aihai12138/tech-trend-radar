@@ -141,20 +141,40 @@ def run(matrix: dict, horizon: int = HORIZON) -> List[BacktestRow]:
 
 def summarize(rows: List[BacktestRow],
               expectation: Dict = EXPECTATION_V2) -> Dict:
-    """汇总指标。按传入的期望定义重新算命中，方便 V1/V2 对照。"""
+    """汇总指标。按传入的期望定义重新算命中，方便 V1/V2/V3 对照。
+
+    统计口径（2026-12 修正）：
+      旧版把 baseline 返回 unknown（无采用度信号，无法判定）当成"判错"，
+      人为压低 baseline 命中率、夸大融合优势。现在严格区分三种状态：
+        - 可判定（hit / miss）
+        - 弃权（unknown，不计分母）
+      主指标只在【双方都可判定 + 非 proxy】的配对样本上计算，
+      因为 proxy 样本用 HN 讨论同时做判定输入和验证标签，属于循环论证。
+    """
     scored = [
         (r,
          _hit(r.fusion_stage, r.future_change, expectation),
          _hit(r.baseline_stage, r.future_change, expectation))
         for r in rows
     ]
-    evaluable = [x for x in scored if x[1] is not None]
-    fusion_hits = sum(1 for x in evaluable if x[1])
-    baseline_hits = sum(1 for x in evaluable if x[2])
+    fusion_evaluable = [x for x in scored if x[1] is not None]
+    baseline_evaluable = [x for x in scored if x[2] is not None]
+    # 配对样本：两种方法都能给出结论，才公平比较
+    paired = [x for x in fusion_evaluable if x[2] is not None]
+    # 主样本：再剔除 proxy（自己判自己）
+    main = [x for x in paired if not x[0].proxy]
+    proxy = [x for x in fusion_evaluable if x[0].proxy]
+
+    def _acc(subset, idx) -> Optional[float]:
+        if not subset:
+            return None
+        return round(sum(1 for x in subset if x[idx]) / len(subset), 3)
+
+    f_main, b_main = _acc(main, 1), _acc(main, 2)
 
     by_stage: Dict[str, Dict] = {}
     for stage in ("breakout", "declining", "mature"):
-        subset = [x for x in scored if x[0].fusion_stage == stage and x[1] is not None]
+        subset = [x for x in main if x[0].fusion_stage == stage]
         if subset:
             by_stage[stage] = {
                 "n": len(subset),
@@ -163,8 +183,8 @@ def summarize(rows: List[BacktestRow],
             }
 
     by_tech: Dict[str, Dict] = {}
-    for tech in sorted({r.tech for r in rows}):
-        subset = [x for x in scored if x[0].tech == tech and x[1] is not None]
+    for tech in sorted({x[0].tech for x in main}):
+        subset = [x for x in main if x[0].tech == tech]
         if subset:
             by_tech[tech] = {
                 "n": len(subset),
@@ -174,43 +194,53 @@ def summarize(rows: List[BacktestRow],
                     sum(1 for x in subset if x[2]) / len(subset), 3),
             }
 
-    # 准样本外分层：V2 阈值在 CALIBRATION_CUTOFF 之后的数据上校准，
-    # 之前的数据是回填的新样本，规则"没见过"，用来检验泛化。
+    # 样本内/外分层同样在主样本上算。
+    # 阈值在 CALIBRATION_CUTOFF 之后的数据上校准，之前的数据算准样本外。
     def _subset_summary(subset):
-        ev = [x for x in subset if x[1] is not None]
-        if not ev:
+        if not subset:
             return None
-        f = sum(1 for x in ev if x[1]) / len(ev)
-        b = sum(1 for x in ev if x[2]) / len(ev)
+        f, b = _acc(subset, 1), _acc(subset, 2)
         return {
-            "n": len(ev),
-            "fusion_accuracy": round(f, 3),
-            "baseline_accuracy": round(b, 3),
-            "improvement": round(f - b, 3),
+            "n": len(subset),
+            "fusion_accuracy": f,
+            "baseline_accuracy": b,
+            "improvement": round(f - b, 3) if f is not None and b is not None else None,
         }
 
     in_sample = _subset_summary(
-        [x for x in scored if x[0].cutoff >= CALIBRATION_CUTOFF])
+        [x for x in main if x[0].cutoff >= CALIBRATION_CUTOFF])
     out_sample = _subset_summary(
-        [x for x in scored if x[0].cutoff < CALIBRATION_CUTOFF])
+        [x for x in main if x[0].cutoff < CALIBRATION_CUTOFF])
 
-    n = len(evaluable)
     return {
         "total_observations": len(rows),
-        "evaluable_observations": n,
-        "fusion_accuracy": round(fusion_hits / n, 3) if n else None,
-        "baseline_accuracy": round(baseline_hits / n, 3) if n else None,
-        "improvement": round((fusion_hits - baseline_hits) / n, 3) if n else None,
-        "proxy_observations": sum(1 for x in evaluable if x[0].proxy),
+        "fusion_evaluable": len(fusion_evaluable),
+        "baseline_evaluable": len(baseline_evaluable),
+        "paired_observations": len(paired),
+        "evaluable_observations": len(main),   # 主样本量，兼容旧字段名
+        "fusion_accuracy": f_main,
+        "baseline_accuracy": b_main,
+        "improvement": round(f_main - b_main, 3)
+        if f_main is not None and b_main is not None else None,
+        # 诊断用字段：拆解旧口径为何虚高
+        "fusion_accuracy_all": _acc(fusion_evaluable, 1),
+        "baseline_accuracy_paired": _acc(paired, 2),
+        "proxy_observations": len(proxy),
+        "proxy_fusion_accuracy": _acc(proxy, 1),
+        "proxy_caveat": (
+            "proxy 样本用 HN 讨论数既做判定输入又做验证标签，属循环论证，"
+            "不计入主结论"
+        ),
         "in_sample": in_sample,
         "out_of_sample": out_sample,
         "calibration_cutoff": CALIBRATION_CUTOFF,
         "by_stage": by_stage,
         "by_tech": by_tech,
         "sample_warning": (
-            "样本量过小，结果仅用于演示验证方法，不构成统计结论"
-            if n < 30
-            else "样本量已扩大，但 V2 阈值仍在样本内校准；样本外分层结果见 out_of_sample 字段"
+            "主样本量过小，结果仅用于演示验证方法，不构成统计结论"
+            if len(main) < 30
+            else "主样本只含双方可判定的非 proxy 观测点；阈值仍在样本内校准，"
+                 "样本外分层见 out_of_sample"
         ),
     }
 
@@ -256,14 +286,23 @@ def main():
     paths = save(rows, summary, summary_v1)
 
     print("=" * 60)
-    print(f"回测样本: {summary['total_observations']} 个观测点, "
-          f"{summary['evaluable_observations']} 个可判定")
+    print(f"回测样本: {summary['total_observations']} 个观测点 | "
+          f"融合可判定 {summary['fusion_evaluable']} | "
+          f"baseline 可判定 {summary['baseline_evaluable']} | "
+          f"配对 {summary['paired_observations']} | "
+          f"主样本(非proxy) {summary['evaluable_observations']}")
+    if summary["improvement"] is not None:
+        verdict = ("融合领先" if summary["improvement"] > 0 else
+                   "单信号领先" if summary["improvement"] < 0 else "持平")
+        print(f"[主结论 V2] 融合 {summary['fusion_accuracy']:.1%}  "
+              f"vs 单信号 {summary['baseline_accuracy']:.1%}  "
+              f"({summary['improvement']:+.1%}) ← {verdict}")
     print(f"[V1 初始假设] 融合 {summary_v1['fusion_accuracy']:.1%}  "
-          f"vs 单信号 {summary_v1['baseline_accuracy']:.1%}  ← 已被数据证伪")
-    print(f"[V2 修正定义] 融合 {summary['fusion_accuracy']:.1%}  "
-          f"vs 单信号 {summary['baseline_accuracy']:.1%}")
-    print(f"提升: {summary['improvement']:+.1%}" if summary["improvement"] is not None else "提升: N/A")
-    print(f"代理指标样本: {summary['proxy_observations']}")
+          f"vs 单信号 {summary_v1['baseline_accuracy']:.1%}")
+    print(f"[诊断] 融合在全部可判定样本: {summary['fusion_accuracy_all']:.1%} | "
+          f"proxy 样本 {summary['proxy_observations']} 个 "
+          f"(命中 {summary['proxy_fusion_accuracy']:.1%}，循环论证不计入)")
+    print(f"口径说明: {summary['sample_warning']}")
     for label, key in (("样本内(阈值校准时可见)", "in_sample"),
                        ("样本外(新回填数据)", "out_of_sample")):
         s = summary.get(key)

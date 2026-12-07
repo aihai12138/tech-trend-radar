@@ -47,6 +47,7 @@ class SignalFeatures:
     growth: Optional[float] = None       # 近 3 月平均对数增长率
     growth_z: Optional[float] = None     # 增长率相对自身历史的 z-score
     trend: Optional[float] = None        # 3 月移动平均与上一 3 月的比值 - 1
+    long_trend: Optional[float] = None   # 近 12 月变化率：区分长期衰退与短期回调
 
     @property
     def available(self) -> bool:
@@ -162,6 +163,12 @@ def extract(matrix: Dict[str, Dict[str, Dict[str, float]]],
             earlier = _mean(valid[-2 * window:-window])
             if earlier > 0:
                 sf.trend = recent / earlier - 1.0
+
+        # 长期趋势：近 12 个月的变化率。
+        # 回测发现：短期增长率为负常常只是高增长中的回调，
+        # 判"衰退"必须看到长期也在下行，否则会大量误判（Svelte 的三次误判）。
+        if len(valid) >= 13 and valid[-13] > 0:
+            sf.long_trend = valid[-1] / valid[-13] - 1.0
 
         signals[role] = sf
 

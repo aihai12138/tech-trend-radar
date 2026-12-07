@@ -424,7 +424,7 @@ Svelte,2022-10,early,0.785,0.0407,1.0,mature,0.1554,False,,True
 Svelte,2022-11,breakout,0.933,0.7232,1.0,breakout,-0.9603,False,False,False
 Svelte,2022-12,early,0.797,0.0455,1.0,mature,0.3477,False,,False
 Svelte,2023-01,early,0.558,-0.0,0.5,mature,0.0415,False,,True
-Svelte,2023-02,declining,0.808,-0.5521,0.5,declining,0.1816,False,False,False
+Svelte,2023-02,early,0.808,-0.5521,0.5,declining,0.1816,False,,False
 Svelte,2023-03,early,0.677,0.0474,0.5,breakout,4.4709,False,,True
 Svelte,2023-04,early,0.791,0.043,1.0,mature,0.2999,False,,False
 Svelte,2023-05,early,0.568,-0.0037,0.5,mature,0.6675,False,,False
@@ -436,7 +436,7 @@ Svelte,2023-10,early,0.65,0.0367,0.5,breakout,0.4,False,,True
 Svelte,2023-11,early,0.685,0.0505,0.5,breakout,-0.1724,False,,False
 Svelte,2023-12,early,0.647,-0.0356,0.5,breakout,-0.125,False,,False
 Svelte,2024-01,breakout,0.933,0.1472,1.0,breakout,0.1561,False,True,True
-Svelte,2024-02,declining,0.95,-0.2112,1.0,declining,0.1651,False,False,False
+Svelte,2024-02,early,0.95,-0.2112,1.0,declining,0.1651,False,,False
 Svelte,2024-03,early,0.679,0.0383,0.333,breakout,0.153,False,,True
 Svelte,2024-04,early,0.637,-0.0213,0.333,mature,0.1292,False,,True
 Svelte,2024-05,early,0.614,-0.0123,0.333,mature,0.1289,False,,True
@@ -457,7 +457,7 @@ Svelte,2025-07,early,0.803,-0.088,0.333,mature,0.0967,False,,True
 Svelte,2025-08,early,0.778,0.0444,0.667,breakout,-0.2013,False,,False
 Svelte,2025-09,early,0.879,0.0516,1.0,mature,-0.1219,False,,True
 Svelte,2025-10,early,0.899,0.0595,1.0,mature,0.134,False,,True
-Svelte,2025-11,declining,0.947,-0.0787,1.0,declining,0.3493,False,False,False
+Svelte,2025-11,early,0.947,-0.0787,1.0,declining,0.3493,False,,False
 Svelte,2025-12,mature,0.714,0.0188,0.667,mature,1.0259,False,False,False
 Svelte,2026-01,mature,0.7,-0.0135,0.667,mature,0.7946,False,False,False
 Svelte,2026-02,early,0.771,0.0417,0.667,breakout,0.8139,False,,True
@@ -476,8 +476,8 @@ Vue,2022-10,early,0.764,0.0323,1.0,mature,-0.0077,False,,True
 Vue,2022-11,breakout,0.933,0.163,1.0,breakout,-0.4886,False,False,False
 Vue,2022-12,breakout,0.933,0.4843,1.0,breakout,-0.8841,False,False,False
 Vue,2023-01,early,0.739,0.0222,1.0,mature,-0.0152,False,,True
-Vue,2023-02,declining,0.933,-0.1479,1.0,declining,0.0765,False,False,False
-Vue,2023-03,declining,0.808,-0.413,0.5,declining,-0.0371,False,True,True
+Vue,2023-02,early,0.933,-0.1479,1.0,declining,0.0765,False,,False
+Vue,2023-03,early,0.808,-0.413,0.5,declining,-0.0371,False,,True
 Vue,2023-04,early,0.706,-0.0091,1.0,mature,0.0952,False,,True
 Vue,2023-05,early,0.723,0.016,1.0,mature,0.0175,False,,True
 Vue,2023-06,early,0.731,-0.0189,1.0,mature,-0.0412,False,,True
